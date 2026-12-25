@@ -14,8 +14,10 @@ interpretation, not their formula.
 
 Percentages are by weight of **concentrate** and sum to exactly 100%.
 Reference batch: **30 ml finished spray at 20% = 6.00 g concentrate**,
-topped up with perfumer's alcohol. Ingredient cost ≈ **$5.60** per 30 ml
-plus ~$1.50 alcohol and bottle (the page computes it exactly).
+topped up with perfumer's alcohol. Honest cost breakdown per 30 ml:
+concentrate ingredients ≈ **$5.58** + perfumer's alcohol and bottle
+≈ **$1.50** = **≈ $7.10 total** (the page computes the ingredient part
+exactly from the gram table; alcohol/bottle is a flat estimate).
 
 - **Top (13%)** — bergamot FCF 6%, cardamom 4.5%, violet leaf absolute
   1.5%, pink pepper CO2 1%: the green, spicy opening.
@@ -60,5 +62,9 @@ directory never crashes the run.
 Patch test 24 h before wearing. Bergamot must be FCF (phototoxic
 otherwise); birch tar must be rectified grade at 0.4% of concentrate;
 isobutyl quinoline only as the 1% pre-dilution. Finished spray is
-flammable. Check supplier IFRA certificates before gifting or selling —
-this is a home-bench guide, not a compliance document.
+flammable. The generated page and `formula.txt` include an allergen &
+IFRA-style caution table (birch tar rectified, violet leaf, labdanum,
+cardamom, bergamot FCF, isobutyl quinoline dilution) with levels computed
+from the formula at 20% dilution. Check the latest IFRA standards and
+supplier IFRA certificates before gifting or selling — this is a
+home-bench guide, not a certification or compliance document.

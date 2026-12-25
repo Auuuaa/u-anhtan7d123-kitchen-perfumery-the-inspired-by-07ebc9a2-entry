@@ -146,6 +146,52 @@ const SAFETY: string[] = [
   "Use glass, not plastic, for maceration; label everything; never reuse a bottle that held anything non-cosmetic.",
 ];
 
+// Materials whose supplier/IFRA limits a home perfumer should double-check
+// before gifting or selling. Levels are COMPUTED from FORMULA above (never
+// hard-coded here), so editing a percentage updates this table automatically.
+// Third field = active fraction of the as-supplied material (1 = neat;
+// isobutyl quinoline is weighed as a 1% dilution, so its active level in the
+// finished spray is 1/100 of the as-supplied figure).
+const CAUTION_WATCH: [string, string, number][] = [
+  ["Birch tar, rectified", "Rectified (low-phenol) grade only; crude birch tar is a sensitiser. Verify the supplier's current limit for rectified birch tar.", 1],
+  ["Violet leaf absolute", "Very potent green absolute; check the supplier allergen declaration and current fine-fragrance limit.", 1],
+  ["Labdanum absolute", "Resin absolute; check allergen declaration (labdanum constituents) and current limit.", 1],
+  ["Cardamom oil (Elettaria)", "Spice oil rich in terpenes; check allergen declaration and current limit, especially if raising the dose.", 1],
+  ["Bergamot oil, FCF", "FCF (furocoumarin-free) grade only — non-FCF bergamot is phototoxic and has strict leave-on limits. Check citral/limonene/linalool allergens.", 1],
+  ["Isobutyl quinoline", "Weighed ONLY as the 1% dilution in DPG listed in the formula; never neat. Active level shown is 1/100 of the as-supplied figure.", 0.01],
+];
+
+interface CautionRow {
+  name: string;
+  suppliedAs: string;
+  pctConcentrate: number; // % of concentrate, as supplied
+  pctFinished: number; // % of finished spray at REFERENCE dilution, as supplied
+  pctActiveFinished: number; // % of finished spray, active material only
+  note: string;
+}
+
+function cautionRows(): CautionRow[] {
+  const dilutionFraction = REFERENCE.dilutionPct / 100; // 20% -> 0.20
+  return CAUTION_WATCH.map(([name, note, activeFraction]) => {
+    const ing = FORMULA.find((i) => i.name === name);
+    if (!ing) throw new Error(`Caution-watch ingredient not in FORMULA: ${name}`);
+    const pctFinished = ing.pct * dilutionFraction;
+    return {
+      name: ing.name,
+      suppliedAs: ing.suppliedAs,
+      pctConcentrate: ing.pct,
+      pctFinished,
+      pctActiveFinished: pctFinished * activeFraction,
+      note,
+    };
+  });
+}
+
+const CAUTION_DISCLAIMER =
+  "Check the latest IFRA standards and each supplier's IFRA certificate / allergen " +
+  "declaration before gifting or selling — limits change by category and over time. " +
+  "This table is a home-bench caution list, not a certification or compliance document.";
+
 const TROUBLESHOOTING: [string, string][] = [
   ["Smells like a pencil case", "Virginia cedar is dominating. Next batch: move 2% from Virginia cedar to amyris, keep total at 100%."],
   ["Too powdery / grandma-ish", "Ionones ran long. Cut methyl ionone gamma by 3%, give it to sandalwood spicatum."],
@@ -254,8 +300,9 @@ function buildHtml(): string {
     <p class="muted">Reference batch: ${REFERENCE.finishedMl} ml at ${REFERENCE.dilutionPct}% =
     <strong>${refConcentrateG.toFixed(2)} g concentrate</strong>, topped up with perfumer's
     alcohol (approx. ${((REFERENCE.finishedMl - refConcentrateG / CONCENTRATE_DENSITY)).toFixed(1)} ml,
-    q.s. to ${REFERENCE.finishedMl} ml). Ingredient cost ≈ <strong>$${refCost.toFixed(2)}</strong>
-    plus ~$1.50 for alcohol and bottle. Grams below update live; the column always sums
+    q.s. to ${REFERENCE.finishedMl} ml). Honest cost breakdown: concentrate ingredients
+    ≈ <strong>$${refCost.toFixed(2)}</strong> + perfumer's alcohol and bottle ≈ $1.50
+    = <strong>≈ $7.10 total</strong> per ${REFERENCE.finishedMl} ml. Grams below update live; the column always sums
     exactly to the concentrate weight (rounding residue folded into the sandalwood).</p>
   </div>
 
@@ -285,6 +332,28 @@ ${pairs(MACERATION)}
   <div class="card warn"><ul>
 ${list(SAFETY)}
   </ul></div>
+
+  <h2>Allergen &amp; IFRA-style caution table</h2>
+  <p class="muted">Levels below are computed from the formula above at the reference
+  ${REFERENCE.dilutionPct}% dilution (finished-spray % = concentrate % × ${(REFERENCE.dilutionPct / 100).toFixed(2)}).
+  These are the materials to double-check against current limits first — not a pass/fail verdict.</p>
+  <table>
+    <thead><tr><th>Material (as weighed)</th><th class="num">% of conc.</th>
+    <th class="num">% finished, as supplied</th><th class="num">% finished, active</th>
+    <th>What to check</th></tr></thead>
+    <tbody>
+${cautionRows()
+  .map(
+    (r) => `      <tr><td><strong>${esc(r.name)}</strong><br><span class="muted">${esc(r.suppliedAs)}</span></td>` +
+      `<td class="num">${r.pctConcentrate.toFixed(2)}%</td>` +
+      `<td class="num">${r.pctFinished.toFixed(3)}%</td>` +
+      `<td class="num">${r.pctActiveFinished.toFixed(3)}%</td>` +
+      `<td>${esc(r.note)}</td></tr>`,
+  )
+  .join("\n")}
+    </tbody>
+  </table>
+  <p class="muted">${esc(CAUTION_DISCLAIMER)}</p>
 
   <h2>Troubleshooting</h2>
   <table><tbody>
@@ -355,7 +424,10 @@ function buildBenchSheet(): string {
       `= ${refConcentrateG.toFixed(2)} g concentrate + perfumer's alcohol q.s. to ${REFERENCE.finishedMl} ml ` +
       `(approx. ${(REFERENCE.finishedMl - refConcentrateG / CONCENTRATE_DENSITY).toFixed(1)} ml).`,
   );
-  lines.push(`Ingredient cost for reference batch: approx. $${refCost.toFixed(2)} (+ ~$1.50 alcohol/bottle).`);
+  lines.push(
+    `Cost breakdown for reference batch: concentrate ingredients approx. $${refCost.toFixed(2)} ` +
+      `+ perfumer's alcohol/bottle approx. $1.50 = approx. $7.10 total per ${REFERENCE.finishedMl} ml.`,
+  );
   lines.push("Scale any batch: concentrate grams = finished ml x dilution% / 100; each line = pct x concentrate / 100.");
   lines.push("");
   for (const phase of ["top", "heart", "base"] as Phase[]) {
@@ -379,6 +451,20 @@ function buildBenchSheet(): string {
   lines.push("");
   lines.push("PATCH TEST & SAFETY LIMITS");
   for (const s of SAFETY) lines.push(`  - ${s}`);
+  lines.push("");
+  lines.push(
+    `ALLERGEN & IFRA-STYLE CAUTION TABLE (levels computed from the formula at ${REFERENCE.dilutionPct}% dilution; ` +
+      `finished % = concentrate % x ${(REFERENCE.dilutionPct / 100).toFixed(2)})`,
+  );
+  for (const r of cautionRows()) {
+    lines.push(
+      `  ${r.name} (${r.suppliedAs}): ${r.pctConcentrate.toFixed(2)}% of concentrate -> ` +
+        `${r.pctFinished.toFixed(3)}% of finished spray as supplied, ` +
+        `${r.pctActiveFinished.toFixed(3)}% active.`,
+    );
+    lines.push(`           Check: ${r.note}`);
+  }
+  lines.push(`  ${CAUTION_DISCLAIMER}`);
   lines.push("");
   lines.push("TROUBLESHOOTING");
   for (const [problem, fix] of TROUBLESHOOTING) lines.push(`  ${problem}: ${fix}`);
